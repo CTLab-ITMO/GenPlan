@@ -23,17 +23,17 @@ IFC, OBJ, glTF, and GIF are supported for 3D.
 
 1. ``git clone https://github.com/CTLab-ITMO/GenPlan``
 2. ``pip install requirements.txt``
-3. ``python pipeline.py --text <your text promt> --generation_model <model_name>  --result_type <2d or 3d>  --formats <svg, gif, gltf, ifc, obj> --control_image_coordinates <list of coordinates pairs>``
+3. ``python pipeline.py --text <your text promt> --generation_model <model_name>  --result_type <2d or 3d>  --formats <svg, gif, gltf, ifc, obj> --control_image <list of coordinates pairs>``
 
 ### Script launch parameters
 
-| Parameter name              | Description                                                                                                                  |
-|-----------------------------|------------------------------------------------------------------------------------------------------------------------------|
-| --text                      | Text description of the plan.                                                                                                | 
-| --generation_model          | Model for generation. Can be one of [these](dto/input_params/gen_model_type.py). SDXL is used by default.                    | 
-| --result_type               | The expected type of result. It can be 2D or 3D. 2D is used by default.                                                      | 
-| --formats                   | Expected result formats. For 2D, only SVG. For 3D - [all formats](dto/input_params/resultl_type.py). SVG is used by default. | 
-| --control_image_coordinates | List of 2d contour coordinates of the generated plan. None is used by default.                                               | 
+| Parameter name     | Description                                                                                                         |
+|--------------------|---------------------------------------------------------------------------------------------------------------------|
+| --text             | Text description of the plan.                                                                                       | 
+| --generation_model | Model for generation. Can be one of [these](dto/input_params/gen_model_type.py). SDXL is used by default.           | 
+| --result_type      | The expected type of result. It can be 2D or 3D. 2D is used by default.                                             | 
+| --formats          | Expected result formats. For 2D, only SVG. For 3D - [all formats](dto/enum/format_type.py). SVG is used by default. | 
+| --control_image    | List of 2d contour coordinates of the generated plan. None is used by default.                                      | 
 
 ## Setting parameters
 

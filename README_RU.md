@@ -23,17 +23,17 @@
 
 1. ``git clone https://github.com/CTLab-ITMO/GenPlan``
 2. ``pip install requirements.txt``
-3. ``python pipeline.py --text "your text promt" --generation_model "model_name"  --result_type "2d/3d"  --formats "gif, gltf, ifc, obj" --control_image_coordinates "list of coordinates pairs"``
+3. ``python pipeline.py --text "your text promt" --generation_model "model_name"  --result_type "2d/3d"  --formats "gif, gltf, ifc, obj" --control_image "list of coordinates pairs"``
 
 ### Параметры запуска скрипта
 
-| Название параметра          | Описание                                                                                                                                     |
-|-----------------------------|----------------------------------------------------------------------------------------------------------------------------------------------|
-| --text                      | Текстовое описание плана.                                                                                                                    | 
-| --generation_model          | Модель для генерации. Может быть одной из [этих](dto/input_params/gen_model_type.py). По умолчанию используется SDXL.                        | 
-| --result_type               | Ожидаемый тип результата. Это может быть 2D или 3D. По умолчанию используется формат 2D.                                                     | 
-| --formats                   | Ожидаемые форматы результатов. Для 2D - только SVG. Для 3D - [все форматы](dto/input_params/resultl_type.py). По умолчанию используется SVG. | 
-| --control_image_coordinates | Список координат 2d-контура на сгенерированном плане. По умолчанию не используется.                                                          | 
+| Название параметра | Описание                                                                                                                            |
+|--------------------|-------------------------------------------------------------------------------------------------------------------------------------|
+| --text             | Текстовое описание плана.                                                                                                           | 
+| --generation_model | Модель для генерации. Может быть одной из [этих](dto/input_params/gen_model_type.py). По умолчанию используется SDXL.               | 
+| --result_type      | Ожидаемый тип результата. Это может быть 2D или 3D. По умолчанию используется формат 2D.                                            | 
+| --formats          | Ожидаемые форматы результатов. Для 2D - только SVG. Для 3D - [все форматы](dto/enum/format_type.py). По умолчанию используется SVG. | 
+| --control_image    | Список координат 2d-контура на сгенерированном плане. По умолчанию не используется.                                                 | 
 
 ## Настройка параметров
 

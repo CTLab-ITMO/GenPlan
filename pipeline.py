@@ -33,7 +33,7 @@ def main():
                         type=str,
                         default=FormatType.SVG.value
                         )
-    parser.add_argument("--control_image_coordinates",
+    parser.add_argument("--control_image",
                         help="Coordinates of the foundation for generation. Example: (1,2),(2,3),(3,4),(4,5),(1,2). None by default",
                         type=str,
                         default=None
@@ -47,7 +47,7 @@ def main():
     generator.main(
         prompt=args.__dict__["text"],
         model_type=GenType.parse(args.__dict__["generation_model"]),
-        control_image_path=parse_coordinates(args.__dict__["control_image_coordinates"]),
+        control_image_path=parse_coordinates(args.__dict__["control_image"]),
     )
 
     print("Preprocessing image...")

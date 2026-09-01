@@ -5,6 +5,7 @@ import generator.generator as generator
 import vectorization.vectorization as vectorization
 import preprocessor.preprocessor as preprocessor
 from config import RESULTS_FOLDER
+from dto.enum.format_type import FormatType
 from dto.input_params.gen_model_type import Type as GenType
 from dto.input_params.resultl_type import Type as ResultType
 from utils import parse_formats, parse_coordinates
@@ -20,7 +21,7 @@ def main():
     parser.add_argument("--generation_model",
                         help="Name of generation model. SDXL with white loss by default.",
                         type=str,
-                        default=GenType.FALLBACK.value
+                        default=GenType.SDXL.value
                         )
     parser.add_argument("--result_type",
                         help="Expected result type. 2D plan by default.",
@@ -30,7 +31,7 @@ def main():
     parser.add_argument("--formats",
                         help="Expected formats of 3D results. None by default",
                         type=str,
-                        default=None
+                        default=FormatType.SVG.value
                         )
     parser.add_argument("--control_image_coordinates",
                         help="Coordinates of the foundation for generation. Example: (1,2),(2,3),(3,4),(4,5),(1,2). None by default",

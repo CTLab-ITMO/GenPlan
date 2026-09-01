@@ -22,6 +22,7 @@ IMAGE_SHIFT = 150
 # config for 2d
 DOOR_WIDTH = 5
 
+# config for 3d
 DEFAULT_COLOR = [0, 0, 0]
 DOOR_COLOR = [150, 80, 50]
 WINDOW_COLOR = [153, 204, 255]

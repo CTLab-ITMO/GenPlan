@@ -24,6 +24,7 @@ from three_dimensional.classifier import classify_windows_and_walls
 from three_dimensional.ifc_converter import save_meshes_as_bim_format
 from three_dimensional.gltf_converter import save_meshes_as_gltf_format
 from three_dimensional.obj_converter import save_meshes_as_obj_format
+from textures.texturing import apply_wall_texture
 from three_dimensional.gif_converter import save_meashes_as_gif_format
 
 # default params of door
@@ -462,6 +463,9 @@ def save_formats(formats: List[FormatType], meshes: List[ConstructionMesh]):
             save_meshes_as_gltf_format(meshes, format_type.path)
             print(f'3D gltf model saved in file {format_type.path}')
         elif format_type == FormatType.SHOW:
+            for mesh in meshes:
+                if mesh.construction_type == ConstructionType.WALL:
+                    apply_wall_texture(mesh)
             o3d.visualization.draw_geometries([m.mesh for m in meshes])
 
 

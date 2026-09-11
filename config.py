@@ -33,3 +33,6 @@ BEAM_COLOR = [160, 95, 7]
 LOSS_SCALE = 200.0
 EDGING_TYPE = "rectangle"  # ["rectangle", "random_mask"]
 USE_WHITE_LOSS = True
+
+TEXTURES_FOLDER = "textures"
+WALL_TEXTURE_PATH = os.path.join(TEXTURES_FOLDER, "wall.png")

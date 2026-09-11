@@ -31,7 +31,7 @@ def main():
     parser.add_argument("--formats",
                         help="Expected formats of 3D results. None by default",
                         type=str,
-                        default=FormatType.SVG.value
+                        default=None
                         )
     parser.add_argument("--control_image",
                         help="Coordinates of the foundation for generation. Example: (1,2),(2,3),(3,4),(4,5),(1,2). None by default",

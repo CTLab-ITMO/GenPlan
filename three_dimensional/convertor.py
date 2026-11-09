@@ -41,6 +41,45 @@ DEFAULT_BEAM_WIDTH = 20
 DEFAULT_BEAM_SPACE = 50
 # space between angle and vertical beam in 2 slopes roof
 DEFAULT_BEAM_ANGLE_SPACE = 70
+CLOCKWISE_DIRECTIONS = [(1, 0), (0, 1), (-1, 0), (0, -1)]
+
+
+def order_contour(contour_points: set) -> List[Point]:
+    if not contour_points:
+        return []
+    start = min(contour_points, key=lambda p: (p.y, p.x))
+    start_dir = next(
+        (i for i, (dx, dy) in enumerate(CLOCKWISE_DIRECTIONS)
+         if Point(start.x + dx, start.y + dy) in contour_points),
+        None,
+    )
+    if start_dir is None:
+        return [start]
+    dx, dy = CLOCKWISE_DIRECTIONS[start_dir]
+    current = Point(start.x + dx, start.y + dy)
+    path = [start, current]
+    visited = {start, current}
+    direction = start_dir
+    max_steps = 4 * len(contour_points) + 4
+
+    for _ in range(max_steps):
+        moved = False
+        for offset in (1, 0, 3, 2):
+            d = (direction + offset) % 4
+            dx, dy = CLOCKWISE_DIRECTIONS[d]
+            nxt = Point(current.x + dx, current.y + dy)
+            if nxt == start:
+                return path[::-1]
+            if nxt in contour_points and nxt not in visited:
+                path.append(nxt)
+                visited.add(nxt)
+                current = nxt
+                direction = d
+                moved = True
+                break
+        if not moved:
+            break
+    return path[::-1]
 
 
 def find_outside_corner_points(width: int, height: int, rects: List[Rect]) -> List[Point]:
@@ -116,7 +155,12 @@ def find_outside_corner_points(width: int, height: int, rects: List[Rect]) -> Li
 
         if is_corner:
             corner_points.add(point)
-    return list(corner_points)
+    ordered_contour = order_contour(contour_points)
+    ordered_corners = [p for p in ordered_contour if p in corner_points]
+    for point in ordered_corners:
+        print(point)
+    missed = sorted(corner_points - set(ordered_corners), key=lambda p: (p.y, p.x))
+    return ordered_corners + missed
 
 
 def create_wall_mesh(rect: Rect, wall_height: int, color: List[int]) -> ConstructionMesh:

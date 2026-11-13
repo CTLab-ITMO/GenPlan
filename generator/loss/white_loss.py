@@ -1,11 +1,14 @@
 import torch
 from .masks import rectangle_edging_mask, random_mask, circle_edging_mask
 import config
+from ..generator_utils import resolve_device
+
 
 class WhiteLoss:
 
     def __init__(
-            self, torch_device="cuda",
+            self,
+            torch_device=None,
             edging_type=config.EDGING_TYPE,
             loss_scale=config.LOSS_SCALE,
             which_step_scale=2,
@@ -14,7 +17,7 @@ class WhiteLoss:
             print_loss_update=False
     ):
 
-        self.torch_device = torch_device
+        self.torch_device = torch_device or resolve_device()
         self.edging_type = edging_type
         self.add_to_edge_mask = add_to_edge_mask
         self.loss_scale = loss_scale

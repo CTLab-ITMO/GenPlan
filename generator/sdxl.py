@@ -1,15 +1,16 @@
 import config
-from .loss.white_loss import WhiteLoss
 
 import torch
 from torch import autocast
+from .generator_utils import resolve_device
+from .loss.white_loss import WhiteLoss
 
 
 class SDXL:
 
     def __init__(self, pipe, height=512, width=512, guidance_scale=7.5,
                  num_inference_steps=50, num_images_per_prompt=1,
-                 torch_device="cuda"):
+                 torch_device=None):
 
         self.pipe = pipe
         self.height = height
@@ -17,8 +18,10 @@ class SDXL:
         self.guidance_scale = guidance_scale
         self.num_inference_steps = num_inference_steps
         self.num_images_per_prompt = num_images_per_prompt
-        self.torch_device = torch_device
-        self.white_loss = WhiteLoss()
+        self.torch_device = torch_device or resolve_device()
+        self.device_type = str(self.torch_device).split(":")[0]
+        self.compute_dtype = next(iter(pipe.unet.parameters())).dtype
+        self.white_loss = WhiteLoss(torch_device=self.torch_device)
 
         # make sure the VAE is in float32 mode, as it overflows in float16
         self.needs_upcasting = self.pipe.vae.dtype == torch.float16 and self.pipe.vae.config.force_upcast
@@ -71,7 +74,7 @@ class SDXL:
             )
         # 4. Prepare timesteps
         self.pipe.scheduler.set_timesteps(self.num_inference_steps)
-        self.pipe.scheduler.timesteps = self.pipe.scheduler.timesteps.to(dtype=torch.float16)
+        self.pipe.scheduler.timesteps = self.pipe.scheduler.timesteps.to(dtype=self.compute_dtype)
 
         # 5. Prepare latent variables
         latents = torch.randn(
@@ -130,7 +133,8 @@ class SDXL:
                 guidance_scale_tensor, embedding_dim=self.pipe.unet.config.time_cond_proj_dim
             ).to(device=self.torch_device, dtype=latents.dtype)
 
-        with autocast("cuda"):
+        with autocast(device_type=self.device_type, dtype=self.compute_dtype,
+                      enabled=self.device_type == "cuda"):
             with self.pipe.progress_bar(total=self.num_inference_steps) as progress_bar:
                 for i, t in enumerate(self.pipe.scheduler.timesteps):
                     # Get sigma
@@ -138,7 +142,7 @@ class SDXL:
                     # expand the latents if we are doing classifier free guidance
                     latent_model_input = torch.cat([latents] * 2) if self.guidance_scale > 0 else latents
 
-                    latent_model_input = self.pipe.scheduler.scale_model_input(latent_model_input, t).to(torch.float16)
+                    latent_model_input = self.pipe.scheduler.scale_model_input(latent_model_input, t).to(self.compute_dtype)
 
                     # predict the noise residual
                     added_cond_kwargs = {"text_embeds": add_text_embeds, "time_ids": add_time_ids}
@@ -174,7 +178,7 @@ class SDXL:
                 self.pipe.upcast_vae()
                 latents = latents.to(next(iter(self.pipe.vae.post_quant_conv.parameters())).dtype)
             with torch.no_grad():
-                latents = latents.to(dtype=torch.float16)
+                latents = latents.to(dtype=next(iter(self.pipe.vae.post_quant_conv.parameters())).dtype)
                 image = self.pipe.vae.decode(latents / self.pipe.vae.config.scaling_factor, return_dict=False)[0]
 
             # cast back to fp16 if needed

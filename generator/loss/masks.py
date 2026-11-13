@@ -129,6 +129,6 @@ def random_mask(images, height, width, torch_device, latent_ratio, add=2):
     # Make the same for the latent_mask
     common_latent_part = np.zeros((latent_height - scaled_latent_height, latent_width))
     latent_mask = np.concatenate((noised_latent_mask, common_latent_part), axis=0)
-    latent_mask = torch.from_numpy(latent_mask).to(torch_device).to(torch.float16)
+    latent_mask = torch.from_numpy(latent_mask).to(torch_device).to(images.dtype)
 
     return error, latent_mask

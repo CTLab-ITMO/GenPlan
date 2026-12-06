@@ -24,13 +24,14 @@ from three_dimensional.classifier import classify_windows_and_walls
 from three_dimensional.ifc_converter import save_meshes_as_bim_format
 from three_dimensional.gltf_converter import save_meshes_as_gltf_format
 from three_dimensional.obj_converter import save_meshes_as_obj_format
-from textures.texturing import apply_wall_texture
+from texturing.texturing import fill_by_texture, stretch_by_texture
 from three_dimensional.gif_converter import save_meashes_as_gif_format
 
 # default params of door
 DEFAULT_DOOR_HEIGHT = 200.0
 DEFAULT_DOOR_WIDTH = 90.0
 DEFAULT_WALL_THICKNESS = 10
+DEFAULT_ROOF_SLOPES_COUNT = 2
 DEFAULT_ROOF_THICKNESS = 10
 DEFAULT_ROOF_ANGLE_1 = 5
 DEFAULT_ROOF_ANGLE_2 = 30
@@ -508,8 +509,18 @@ def save_formats(formats: List[FormatType], meshes: List[ConstructionMesh]):
             print(f'3D gltf model saved in file {format_type.path}')
         elif format_type == FormatType.SHOW:
             for mesh in meshes:
-                if mesh.construction_type == ConstructionType.WALL:
-                    apply_wall_texture(mesh)
+                if mesh.construction_type == ConstructionType.WALL \
+                        or mesh.construction_type == ConstructionType.FLOOR \
+                        or mesh.construction_type == ConstructionType.CEILING:
+                    fill_by_texture(mesh, "brick2.png")
+                elif mesh.construction_type == ConstructionType.ROOF:
+                    fill_by_texture(mesh, "roof_tiles1.png")
+                elif mesh.construction_type == ConstructionType.DOOR:
+                    stretch_by_texture(mesh, "door2.png")
+                elif mesh.construction_type == ConstructionType.BEAM:
+                    fill_by_texture(mesh, "wood1.png")
+                elif mesh.construction_type == ConstructionType.WINDOW:
+                    stretch_by_texture(mesh, "glass1.png")
             o3d.visualization.draw_geometries([m.mesh for m in meshes])
 
 
@@ -549,7 +560,7 @@ def create_3d(
         rect=outside_polygon.to_rect(),
         height=wall_height,
         position_type=get_door_type(front_door_rect, outside_polygon),
-        slopes_count=2
+        slopes_count=DEFAULT_ROOF_SLOPES_COUNT
     )
     for wall in roof.get_coordinates_of_walls():
         meshes.append(create_wall_roof_mesh(wall, WALL_COLOR))

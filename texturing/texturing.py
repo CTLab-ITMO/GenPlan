@@ -1,13 +1,14 @@
 import math
+import os
 from typing import List, Tuple
 
 import numpy as np
 import open3d as o3d
 
-from config import WALL_TEXTURE_PATH
+from config import TEXTURES_FOLDER
 from dto.mesh import ConstructionMesh
 
-WALL_TEXTURE_WORLD_SIZE = 500.0
+WALL_TEXTURE_WORLD_SIZE = 300.0
 
 
 def project_point_to_uv(point: np.ndarray, projection_axis: int) -> Tuple[float, float]:
@@ -35,14 +36,20 @@ def calculate_mesh_uvs(vertices: np.ndarray, triangles: np.ndarray) -> List[Tupl
 
 
 _texture_image = None
+_texture_image_path = None
 
 
-def tile_wall_texture(tiles_u: int, tiles_v: int) -> o3d.geometry.Image:
-    global _texture_image
-    if _texture_image is None:
-        _texture_image = np.asarray(o3d.io.read_image(WALL_TEXTURE_PATH))
+def tile_wall_texture(tiles_u: int, tiles_v: int, texture_path: str) -> o3d.geometry.Image:
+    global _texture_image, _texture_image_path
+    if _texture_image_path != texture_path:
+        _texture_image = np.asarray(o3d.io.read_image(os.path.join(TEXTURES_FOLDER, texture_path)))
+        _texture_image_path = texture_path
     repeats = (tiles_v, tiles_u) + (1,) * (_texture_image.ndim - 2)
     return o3d.geometry.Image(np.ascontiguousarray(np.tile(_texture_image, repeats)))
+
+
+def read_texture_image(texture_path: str) -> o3d.geometry.Image:
+    return o3d.io.read_image(os.path.join(TEXTURES_FOLDER, texture_path))
 
 
 def calculate_tiles(uvs: np.ndarray) -> Tuple[float, float, int, int]:
@@ -55,7 +62,7 @@ def calculate_tiles(uvs: np.ndarray) -> Tuple[float, float, int, int]:
     return u_origin, v_origin, tiles_u, tiles_v
 
 
-def apply_wall_texture(mesh: ConstructionMesh):
+def fill_by_texture(mesh: ConstructionMesh, texture_path: str):
     vertices = np.asarray(mesh.mesh.vertices)
     triangles = np.asarray(mesh.mesh.triangles)
     if len(triangles) == 0:
@@ -67,4 +74,31 @@ def apply_wall_texture(mesh: ConstructionMesh):
     )
     mesh.mesh.triangle_uvs = o3d.utility.Vector2dVector(uvs)
     mesh.mesh.triangle_material_ids = o3d.utility.IntVector([0] * len(triangles))
-    mesh.mesh.textures = [tile_wall_texture(tiles_u, tiles_v)]
+    mesh.mesh.textures = [tile_wall_texture(tiles_u, tiles_v, texture_path)]
+
+
+def calculate_mesh_projection_axis(vertices: np.ndarray, triangles: np.ndarray) -> int:
+    weights = np.zeros(3)
+    for triangle in triangles:
+        a, b, c = vertices[triangle[0]], vertices[triangle[1]], vertices[triangle[2]]
+        weights += np.abs(np.cross(b - a, c - a))
+    return int(np.argmax(weights))
+
+
+def stretch_by_texture(mesh: ConstructionMesh, texture_path: str):
+    vertices = np.asarray(mesh.mesh.vertices)
+    triangles = np.asarray(mesh.mesh.triangles)
+    if len(triangles) == 0:
+        return
+    projection_axis = calculate_mesh_projection_axis(vertices, triangles)
+    vertex_uvs = np.asarray([project_point_to_uv(vertex, projection_axis) for vertex in vertices])
+    world_uvs = vertex_uvs[triangles.reshape(-1)]
+    u_min, v_min = world_uvs.min(axis=0)
+    u_max, v_max = world_uvs.max(axis=0)
+    uvs = (world_uvs - np.array([u_min, v_min])) / np.array(
+        [max(u_max - u_min, 1e-9), max(v_max - v_min, 1e-9)]
+    )
+    uvs[:, 1] = 1.0 - uvs[:, 1]
+    mesh.mesh.triangle_uvs = o3d.utility.Vector2dVector(uvs)
+    mesh.mesh.triangle_material_ids = o3d.utility.IntVector([0] * len(triangles))
+    mesh.mesh.textures = [read_texture_image(texture_path)]

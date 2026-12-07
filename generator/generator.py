@@ -1,4 +1,4 @@
-import os
+from typing import Optional
 
 import torch
 from PIL import Image
@@ -15,14 +15,11 @@ from diffusers import (
     StableDiffusionPipeline,
     StableDiffusionXLControlNetPipeline,
 )
-from config import PNG_PATH, IMAGE_HEIGHT, IMAGE_WIDTH
+from config import IMAGE_HEIGHT, IMAGE_WIDTH
 from dto.input_params.gen_model_type import Type
 from utils import get_full_path
 from .generator_utils import apply_memory_optimizations, resolve_device, resolve_dtype
 from .sdxl import SDXL
-
-# Need to test algorithm without generation
-FALLBACK_IMAGE = "fallback1.png"
 
 MODEL_IDS = {
     Type.FLUX: "black-forest-labs/FLUX.1-schnell",
@@ -43,15 +40,28 @@ FLUX_MAX_SEQUENCE_LENGTH = 256
 AURAFLOW_STEPS = 50
 AURAFLOW_GUIDANCE_SCALE = 3.5
 
-def main(prompt: str, model_type: Type, control_image_path: str = None):
+
+def main(
+        prompt: str,
+        model_type: Type,
+        output_path: str,
+        fallback_image: Optional[str] = None,
+        control_image_path: Optional[str] = None
+):
     if model_type == Type.FALLBACK:
-        image = Image.open(os.path.join(FALLBACK_IMAGE))
-        image.save(get_full_path(PNG_PATH))
+        if fallback_image is not None:
+            image = Image.open(fallback_image)
+            image.save(get_full_path(output_path))
         return
-    if control_image_path is None:
-        generate_without_control_net(prompt, model_type)
-    else:
-        generate_with_control_net(prompt, model_type, control_image_path)
+    try:
+        if control_image_path is None:
+            generate_without_control_net(prompt, model_type)
+        else:
+            generate_with_control_net(prompt, model_type, control_image_path)
+    except Exception as e:
+        if fallback_image is not None:
+            image = Image.open(fallback_image)
+            image.save(get_full_path(output_path))
 
 
 def _get_pipeline(factory):
@@ -103,7 +113,11 @@ def _load_sdxl_controlnet() -> StableDiffusionXLControlNetPipeline:
     return StableDiffusionXLControlNetPipeline.from_pretrained(MODEL_IDS[Type.SDXL], **kwargs)
 
 
-def generate_without_control_net(prompt: str, model_type: Type):
+def generate_without_control_net(
+        prompt: str,
+        model_type: Type,
+        output_path: str
+):
     device = resolve_device()
 
     if model_type == Type.FLUX:
@@ -159,10 +173,15 @@ def generate_without_control_net(prompt: str, model_type: Type):
     else:
         raise ValueError(f'Unknown type of model - {model_type}.')
 
-    image.save(get_full_path(PNG_PATH))
+    image.save(get_full_path(output_path))
 
 
-def generate_with_control_net(prompt: str, model_type: Type, control_image_path: str):
+def generate_with_control_net(
+        prompt: str,
+        model_type: Type,
+        output_path: str,
+        control_image_path: str
+):
     control_image = Image.open(control_image_path).resize((IMAGE_WIDTH, IMAGE_HEIGHT))
 
     if model_type == Type.FLUX:
@@ -203,7 +222,7 @@ def generate_with_control_net(prompt: str, model_type: Type, control_image_path:
             width=IMAGE_WIDTH,
         ).images[0]
     elif model_type == Type.SDXL:
-        pipeline = _get_pipeline(model_type, use_controlnet=True, factory=_load_sdxl_controlnet)
+        pipeline = _get_pipeline(factory=_load_sdxl_controlnet)
         image = pipeline(
             prompt=prompt,
             image=control_image,
@@ -218,7 +237,7 @@ def generate_with_control_net(prompt: str, model_type: Type, control_image_path:
     else:
         raise ValueError(f'Unknown type of model - {model_type}.')
 
-    image.save(get_full_path(PNG_PATH))
+    image.save(get_full_path(output_path))
 
 
 if __name__ == "__main__":

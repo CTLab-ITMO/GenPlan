@@ -1,12 +1,15 @@
 import math
 import os
-from typing import List, Tuple
+from typing import List, Tuple, Optional
 
 import numpy as np
 import open3d as o3d
 
 from config import TEXTURES_FOLDER
+from dto.enum.construction_type import ConstructionType
+from dto.input_params.gen_model_type import Type
 from dto.mesh import ConstructionMesh
+from generator import generator
 
 WALL_TEXTURE_WORLD_SIZE = 300.0
 
@@ -102,3 +105,55 @@ def stretch_by_texture(mesh: ConstructionMesh, texture_path: str):
     mesh.mesh.triangle_uvs = o3d.utility.Vector2dVector(uvs)
     mesh.mesh.triangle_material_ids = o3d.utility.IntVector([0] * len(triangles))
     mesh.mesh.textures = [read_texture_image(texture_path)]
+
+
+def get_fallback_texture_path(constr_type: ConstructionType) -> Optional[str]:
+    if constr_type == ConstructionType.WALL \
+            or constr_type == ConstructionType.FLOOR \
+            or constr_type == ConstructionType.CEILING:
+        return "brick2.png"
+    elif constr_type == ConstructionType.ROOF:
+        return "roof_tiles1.png"
+    elif constr_type == ConstructionType.DOOR:
+        return "door2.png"
+    elif constr_type == ConstructionType.BEAM:
+        return "wood1.png"
+    elif constr_type == ConstructionType.WINDOW:
+        return "glass1.png"
+    return None
+
+
+def get_texture_path(
+        constr_type: ConstructionType,
+        texture_description: Optional[str] = None,
+        is_vector: bool = False
+) -> Optional[str]:
+    if texture_description is not None:
+        output_path = "texture.png"
+        generator.main(
+            prompt=texture_description,
+            model_type=Type.FALLBACK,
+            output_path=output_path,
+            fallback_image=get_fallback_texture_path(constr_type=constr_type)
+        )
+        # if is_vector:
+        # vectorize texture
+        return output_path
+    else:
+        return get_fallback_texture_path(constr_type)
+
+
+def apply_textures(meshes: List[ConstructionMesh]):
+    for mesh in meshes:
+        texture_path = get_texture_path(constr_type=mesh.construction_type)
+        if texture_path is None:
+            continue
+        if mesh.construction_type == ConstructionType.WALL \
+                or mesh.construction_type == ConstructionType.FLOOR \
+                or mesh.construction_type == ConstructionType.CEILING \
+                or mesh.construction_type == ConstructionType.ROOF \
+                or mesh.construction_type == ConstructionType.BEAM:
+            fill_by_texture(mesh, texture_path)
+        elif mesh.construction_type == ConstructionType.DOOR \
+                or mesh.construction_type == ConstructionType.WINDOW:
+            stretch_by_texture(mesh, texture_path)

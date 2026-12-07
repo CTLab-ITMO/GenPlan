@@ -24,7 +24,7 @@ from three_dimensional.classifier import classify_windows_and_walls
 from three_dimensional.ifc_converter import save_meshes_as_bim_format
 from three_dimensional.gltf_converter import save_meshes_as_gltf_format
 from three_dimensional.obj_converter import save_meshes_as_obj_format
-from texturing.texturing import fill_by_texture, stretch_by_texture
+from texturing.texturing import apply_textures
 from three_dimensional.gif_converter import save_meashes_as_gif_format
 
 # default params of door
@@ -508,19 +508,7 @@ def save_formats(formats: List[FormatType], meshes: List[ConstructionMesh]):
             save_meshes_as_gltf_format(meshes, format_type.path)
             print(f'3D gltf model saved in file {format_type.path}')
         elif format_type == FormatType.SHOW:
-            for mesh in meshes:
-                if mesh.construction_type == ConstructionType.WALL \
-                        or mesh.construction_type == ConstructionType.FLOOR \
-                        or mesh.construction_type == ConstructionType.CEILING:
-                    fill_by_texture(mesh, "brick2.png")
-                elif mesh.construction_type == ConstructionType.ROOF:
-                    fill_by_texture(mesh, "roof_tiles1.png")
-                elif mesh.construction_type == ConstructionType.DOOR:
-                    stretch_by_texture(mesh, "door2.png")
-                elif mesh.construction_type == ConstructionType.BEAM:
-                    fill_by_texture(mesh, "wood1.png")
-                elif mesh.construction_type == ConstructionType.WINDOW:
-                    stretch_by_texture(mesh, "glass1.png")
+            apply_textures(meshes)
             o3d.visualization.draw_geometries([m.mesh for m in meshes])
 
 

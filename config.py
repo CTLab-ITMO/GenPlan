@@ -35,3 +35,6 @@ EDGING_TYPE = "rectangle"  # ["rectangle", "random_mask"]
 USE_WHITE_LOSS = True
 
 TEXTURES_FOLDER = os.path.join("texturing", "sources")
+
+# Need for handling generation errors or testing algorithm without generation
+FALLBACK_PLAN_IMAGE = "fallback.png"

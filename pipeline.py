@@ -4,7 +4,7 @@ import os
 import generator.generator as generator
 import vectorization.vectorization as vectorization
 import preprocessor.preprocessor as preprocessor
-from config import RESULTS_FOLDER
+from config import RESULTS_FOLDER, PNG_PATH
 from dto.enum.format_type import FormatType
 from dto.input_params.gen_model_type import Type as GenType
 from dto.input_params.resultl_type import Type as ResultType
@@ -47,6 +47,7 @@ def main():
     generator.main(
         prompt=args.__dict__["text"],
         model_type=GenType.parse(args.__dict__["generation_model"]),
+        output_path=PNG_PATH,
         control_image_path=parse_coordinates(args.__dict__["control_image"]),
     )
 

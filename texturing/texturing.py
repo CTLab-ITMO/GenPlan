@@ -10,6 +10,7 @@ from dto.enum.construction_type import ConstructionType
 from dto.input_params.gen_model_type import Type
 from dto.mesh import ConstructionMesh
 from generator import generator
+from texturing import GENERATED_SOURCES_DIR
 
 WALL_TEXTURE_WORLD_SIZE = 300.0
 
@@ -128,8 +129,10 @@ def get_texture_path(
         texture_description: Optional[str] = None,
         is_vector: bool = False
 ) -> Optional[str]:
+    output_path = os.path.join(GENERATED_SOURCES_DIR, f"texture_{constr_type.value}.png")
+    if os.path.exists(output_path):
+        return output_path
     if texture_description is not None:
-        output_path = "texture.png"
         generator.main(
             prompt=texture_description,
             model_type=Type.FALLBACK,
@@ -143,7 +146,16 @@ def get_texture_path(
         return get_fallback_texture_path(constr_type)
 
 
+def prepare_folder():
+    if not os.path.exists(GENERATED_SOURCES_DIR):
+        os.mkdir(GENERATED_SOURCES_DIR)
+    else:
+        for file_path in os.listdir(GENERATED_SOURCES_DIR):
+            os.remove(os.path.join(GENERATED_SOURCES_DIR, file_path))
+
+
 def apply_textures(meshes: List[ConstructionMesh]):
+    prepare_folder()
     for mesh in meshes:
         texture_path = get_texture_path(constr_type=mesh.construction_type)
         if texture_path is None:
